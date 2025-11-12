@@ -58,7 +58,11 @@ export default function ColorExtractor({ imageUrl, onColorsExtracted }: ColorExt
           if (a < 128 || r + g + b < 30) continue
 
           // Create a color key with reduced precision for grouping similar colors
-          const key = `${Math.round(r / 32) * 32},${Math.round(g / 32) * 32},${Math.round(b / 32) * 32}`
+          // Clamp values to 255 to prevent overflow in hex conversion
+          const rRounded = Math.min(Math.round(r / 32) * 32, 255)
+          const gRounded = Math.min(Math.round(g / 32) * 32, 255)
+          const bRounded = Math.min(Math.round(b / 32) * 32, 255)
+          const key = `${rRounded},${gRounded},${bRounded}`
           colorMap[key] = (colorMap[key] || 0) + 1
         }
 
