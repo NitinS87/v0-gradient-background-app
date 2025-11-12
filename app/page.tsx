@@ -13,8 +13,8 @@ export default function Home() {
   const [dominantColors, setDominantColors] = useState<string[]>(["#C41E3A", "#0051BA"])
   const [gradientAngle, setGradientAngle] = useState<number>(135)
   const [mode, setMode] = useState<"single" | "dual">("single")
-  const [team1Color, setTeam1Color] = useState<string>("#C41E3A")
-  const [team2Color, setTeam2Color] = useState<string>("#0051BA")
+  const [team1Colors, setTeam1Colors] = useState<string[]>(["#C41E3A", "#8B1538", "#5A0A23"])
+  const [team2Colors, setTeam2Colors] = useState<string[]>(["#0051BA", "#003D8F", "#002964"])
 
   const handleImageUpload = useCallback((url: string) => {
     setImageUrl(url)
@@ -31,12 +31,12 @@ export default function Home() {
 
   const handleTeam1ColorsExtracted = useCallback((colors: string[]) => {
     console.log("[v0] Team 1 colors extracted:", colors)
-    setTeam1Color(colors[0] || "#C41E3A")
+    setTeam1Colors(colors.length >= 3 ? colors.slice(0, 3) : [...colors, "#C41E3A", "#8B1538"].slice(0, 3))
   }, [])
 
   const handleTeam2ColorsExtracted = useCallback((colors: string[]) => {
     console.log("[v0] Team 2 colors extracted:", colors)
-    setTeam2Color(colors[0] || "#0051BA")
+    setTeam2Colors(colors.length >= 3 ? colors.slice(0, 3) : [...colors, "#0051BA", "#003D8F"].slice(0, 3))
   }, [])
 
   const handleSingleColorsExtracted = useCallback((colors: string[]) => {
@@ -46,13 +46,25 @@ export default function Home() {
 
   useEffect(() => {
     if (mode === "dual") {
-      console.log("[v0] Syncing team colors to dominant:", team1Color, team2Color)
-      setDominantColors([team1Color, team2Color])
+      console.log("[v0] Syncing team colors to dominant:", team1Colors, team2Colors)
+      // Create a beautiful mixed gradient with all 6 colors
+      const mixedColors = [
+        team1Colors[0],
+        team1Colors[1],
+        team1Colors[2],
+        team2Colors[0],
+        team2Colors[1],
+        team2Colors[2],
+      ]
+      setDominantColors(mixedColors)
     }
-  }, [team1Color, team2Color, mode])
+  }, [team1Colors, team2Colors, mode])
 
   const gradientStyle = {
-    background: `linear-gradient(${gradientAngle}deg, ${dominantColors[0]}, ${dominantColors[1]})`,
+    background:
+      mode === "dual" && dominantColors.length === 6
+        ? `linear-gradient(${gradientAngle}deg, ${dominantColors[0]} 0%, ${dominantColors[1]} 20%, ${dominantColors[2]} 40%, ${dominantColors[3]} 60%, ${dominantColors[4]} 80%, ${dominantColors[5]} 100%)`
+        : `linear-gradient(${gradientAngle}deg, ${dominantColors[0]}, ${dominantColors[1]})`,
   }
 
   return (
