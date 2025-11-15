@@ -48,7 +48,8 @@ export default function ColorExtractor({ imageUrl, onColorsExtracted }: ColorExt
         // Extract color palette using a simple histogram approach
         const colorMap: { [key: string]: number } = {}
 
-        for (let i = 0; i < data.length; i += 8) {
+        // Sample more pixels for better accuracy (every 4th pixel instead of 8th)
+        for (let i = 0; i < data.length; i += 16) {
           const r = data[i]
           const g = data[i + 1]
           const b = data[i + 2]
@@ -58,7 +59,11 @@ export default function ColorExtractor({ imageUrl, onColorsExtracted }: ColorExt
           if (a < 128 || r + g + b < 30) continue
 
           // Create a color key with reduced precision for grouping similar colors
-          const key = `${Math.round(r / 32) * 32},${Math.round(g / 32) * 32},${Math.round(b / 32) * 32}`
+          // Clamp values to 255 to prevent overflow in hex conversion
+          const rRounded = Math.min(Math.round(r / 32) * 32, 255)
+          const gRounded = Math.min(Math.round(g / 32) * 32, 255)
+          const bRounded = Math.min(Math.round(b / 32) * 32, 255)
+          const key = `${rRounded},${gRounded},${bRounded}`
           colorMap[key] = (colorMap[key] || 0) + 1
         }
 
@@ -71,12 +76,23 @@ export default function ColorExtractor({ imageUrl, onColorsExtracted }: ColorExt
             return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0").toUpperCase()}`
           })
 
-        // Return the top 2 colors
-        const topColors = [sortedColors[0], sortedColors[1]].filter((c) => c !== "#000000" && c !== "#FFFFFF")
+        // Filter out white and very light colors (but keep other colors including black)
+        const filteredColors = sortedColors.filter((c) => {
+          // Parse hex color
+          const r = Number.parseInt(c.slice(1, 3), 16)
+          const g = Number.parseInt(c.slice(3, 5), 16)
+          const b = Number.parseInt(c.slice(5, 7), 16)
+          // Filter out white and very light colors (average > 240)
+          return (r + g + b) / 3 < 240
+        })
 
-        if (topColors.length < 2) {
-          // Fallback colors if extraction doesn't work well
-          onColorsExtracted(["#C41E3A", "#0051BA"])
+        // Get top 3 non-white colors for better gradient mixing
+        const topColors = filteredColors.slice(0, 3)
+
+        if (topColors.length < 3) {
+          // If not enough colors after filtering, use the top colors without filtering
+          const fallbackColors = sortedColors.slice(0, 3)
+          onColorsExtracted(fallbackColors.length >= 3 ? fallbackColors : ["#C41E3A", "#8B1538", "#0051BA"])
         } else {
           onColorsExtracted(topColors)
         }
